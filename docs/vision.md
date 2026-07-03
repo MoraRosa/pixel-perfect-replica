@@ -717,4 +717,105 @@ Everything above the dashed line (adapters) is swappable. Anything below is a st
 
 ---
 
+---
+
+## 13. Non-Negotiable Cross-Cutting Standards
+
+These apply to every file, every PR, every feature. CI enforces them where possible; code review enforces the rest.
+
+### 13.1 Accessibility (WCAG 2.1 AA baseline, AAA target)
+
+- **AA is the minimum floor.** AAA (7:1 contrast normal text, 4.5:1 large text) is the aspiration and the default for new work.
+- Semantic HTML first: `<button>`, `<nav>`, `<main>`, `<header>`, `<section>`, `<table>`. No `<div onClick>`.
+- Every page: exactly one `<main>`, logical `h1 -> h2 -> h3` (no skipped levels), skip-to-content link as the first focusable element, landmark roles present.
+- Every interactive element: keyboard-accessible (Tab / Enter / Escape / Arrow keys), visible focus ring (minimum 2px, 3:1 contrast), touch target min 44x44 with 8px spacing.
+- Every image: meaningful `alt`, or `alt=""` + `aria-hidden="true"` if decorative. Photo upload forms REQUIRE alt text (or an explicit "decorative" checkbox).
+- Every form input: associated `<label>` or `aria-label`. Errors programmatically linked via `aria-describedby` and announced via `aria-live`.
+- **Never color-only signals.** Error/success/status = color + icon + text.
+- **Reduced motion:** root layout injects a global rule honoring `prefers-reduced-motion` — animations and parallax off, no auto-playing carousels.
+- **Flash rule:** nothing flashes more than 3x/second.
+- shadcn/Radix primitives preferred over hand-rolled widgets — they get ARIA right by default.
+- CI: `axe-core` runs against every route in a headless browser as part of `pnpm test`. Any AA violation fails the build.
+
+### 13.2 Input Validation & Sanitization (defense in depth)
+
+- **Every backend route validates its input with Zod** at the boundary. No exceptions. Bodies, queries, params, headers.
+- **Every user-generated string that will be rendered as HTML** (report notes, market descriptions, profile bios) is sanitized on write with `sanitize-html` (server-side), using a strict allow-list. Never with regex. Never with client-only sanitization.
+- **Fastify `bodyLimit`** set per-route: default 100kb, uploads route dedicated.
+- **`@fastify/helmet`** with a strict Content-Security-Policy: `default-src 'self'`, no `unsafe-inline` in production. Split policy: strict for `/api/*`, relaxed only where documented (map tiles, image CDN).
+- **CSRF:** SameSite=Lax cookies + origin check on state-changing routes (Better Auth handles the session side; we add the origin check middleware).
+- **Rate limits** on: auth endpoints (5/min/IP), report submission (10/day/user), grant-pack generation (5/day/user), search (60/min/IP). Backed by `@fastify/rate-limit` with pg-boss/Postgres store (portable, not Redis).
+- **No `dangerouslySetInnerHTML`** with user data anywhere. If we ever need it, DOMPurify + audit comment explaining why.
+- **URL construction for external calls:** always `encodeURIComponent`, never string concat.
+- **PII in logs:** never. Pino redact list covers `email`, `password`, `token`, `authorization`, `stripe_customer_id`, etc.
+
+### 13.3 Configuration & Secrets
+
+- **Every environment value comes from env vars.** Zero hardcoded URLs, keys, or environment-specific paths.
+- **Startup validation with Zod:** `backend/src/config/env.ts` parses `process.env` against a schema on boot. Missing/invalid = process exits with a clear message. No lazy `process.env.X ?? "default"` scattered around code.
+- **Frontend config:** `apps/web/src/config/env.ts` parses `import.meta.env.VITE_*` the same way at module load.
+- **Secrets never in source, never in the repo, never in logs.** Local dev uses `.env.local` (git-ignored). Production uses Fly secrets / Cloudflare secrets.
+- **Rotation-ready:** every secret has a documented rotation procedure in `docs/runbook.md`. Adapters read from env each request where cheap; expensive clients (Stripe SDK) are re-instantiated on SIGHUP.
+
+### 13.4 ASCII-Only Source Code
+
+- **Codepoints 0x00-0x7F only** in all `.ts`, `.tsx`, `.js`, `.jsx`, `.sql`, `.sh`, `.toml`, `.yaml`, `.json` files. This includes comments, string literals, log output, commit messages.
+- **Prohibited:** emojis, pictographs, box-drawing characters (U+2500-U+257F), smart punctuation (`— – " " ' ' …`), unicode bullets (`• ▪ ▫`).
+- **Use ASCII:** `-`, `--`, `"`, `'`, `...`, `-` or `*` for bullets, `// --- Section ---` or `// === Section ===` for dividers.
+- **User-facing copy is exempt** but lives in the copy layer (see 13.5), not scattered as literals in components. Copy files are UTF-8 and may contain punctuation appropriate to the target locale.
+- CI: `scripts/check-ascii.sh` greps for non-ASCII in enforced file globs; fails the build on any hit outside the copy allow-list.
+
+### 13.5 Separation of Layers (adapted "themes are pure render layers")
+
+We only have one visual identity, but the principle still applies: **the UI layer never invents strings, features, business rules, defaults, or vocabulary.** This keeps us ready for a second theme (native mobile), a rebrand, or a white-label offering without a rewrite.
+
+Layers, top to bottom:
+
+1. **UI (`apps/*/src/features/*/ui/`, `packages/ui/`)** — JSX, layout, design tokens, motion, iconography. Reads copy via `useCopy("<module>.*")`. Reads data via feature hooks. Zero literals, zero business logic, zero fetch calls.
+2. **Feature hooks (`apps/*/src/features/*/hooks/`)** — orchestration: which server function to call, when to invalidate, loading/error state shape. Pure composition of shared primitives.
+3. **Copy (`apps/*/src/shared/copy/<module>.ts`)** — every user-facing string. Function-shaped keys for dynamic content (`items.itemsInSection(name)`, not template literals in JSX). Locale-ready even if we ship English only.
+4. **API client (`packages/api-client`)** — typed fetch wrappers. Zero vendor imports. Auth token injected via `setAuthToken()`.
+5. **Domain (`packages/domain`)** — Zod schemas + TS types. Shared by web, admin, backend, mobile. Zero runtime dependencies except Zod.
+6. **Backend features (`backend/src/features/*`)** — routes -> service -> repo. Depends on ports only.
+7. **Ports & adapters (`backend/src/{ports,adapters}`)** — see section 11.
+
+**Zero-tolerance rules for the UI layer:**
+
+- No hardcoded English fragments in JSX, aria-labels, alt text, placeholders, template literals (```aria-label={`Hide ${x}`}```). All strings go through `useCopy`.
+- No hardcoded hex colors, spacing values, font sizes in components. Use design tokens from `src/styles.css` (`var(--color-primary)`, `var(--spacing-md)`, etc.).
+- No CSS fallbacks (`var(--x, #fff)`) — masks missing tokens. Missing token = add to the design system, don't paper over.
+- No business rules in components (`if (report.age > 14) hide()`). Business logic lives in feature hooks or backend services.
+- No `fetch()` in components. Use hooks that wrap `@packages/api-client`.
+
+**The delete-and-rebrand test:** delete `apps/web/src/styles.css` + swap all components in `apps/web/src/features/*/ui/` with a new visual system. Every feature, every string, every keyboard shortcut, every validation message still works — because none of them lived in the UI layer.
+
+### 13.6 Legal & Compliance
+
+- **GDPR + PIPEDA** compliant from day one: right to access, right to erasure (hard delete, not soft), data export in JSON, consent tracking for marketing emails (transactional don't require it).
+- **Cookie banner** for EU visitors (geo-detected; no banner shown to non-EU).
+- **Audit log** table records: role grants, report moderation, market claim decisions, subscription changes, admin overrides. Immutable, actor + timestamp + before/after.
+- **Data retention:** soft-deleted user data purged after 30 days. Session tokens expire and auto-delete. Grant packs retained for 2 years (grant application audit windows).
+- **Vendor names hidden** in user-facing copy (per §11.4). Legal exceptions: ToS link at checkout (Stripe's contract), privacy policy sub-processor disclosure, non-removable vendor iframes.
+
+### 13.7 Enforcement summary
+
+CI pipeline runs on every PR:
+
+```text
+1. pnpm lint                    # eslint + boundaries + no-restricted-imports
+2. pnpm typecheck               # tsgo across all packages
+3. pnpm test                    # vitest unit + integration
+4. pnpm test:a11y               # axe-core against every route
+5. pnpm test:delete-feature     # verify each feature is deletable
+6. scripts/check-ascii.sh       # ASCII-only source
+7. scripts/check-copy-audit.sh  # no bare strings in UI files
+8. scripts/check-vendor-names.sh # no "Stripe"/"Resend"/etc in user-facing files
+9. pnpm build                   # all apps + backend build cleanly
+10. pnpm migrate:check          # migrations are ordered, reversible where possible
+```
+
+Any failure blocks merge. No exceptions, no "we'll fix it next sprint".
+
+---
+
 *End of v0.2 spec. Edit freely; every change here saves us from doing rework in code.*
