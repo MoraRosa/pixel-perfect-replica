@@ -429,8 +429,30 @@ Concrete file-by-file plan for the migration from the uploaded `Market-Ledger.zi
 | `client/src/components/ui/*` (shadcn) | **Already in this repo** | Compare and keep newer versions. |
 | `client/src/index.css` | **Port design tokens** into `src/styles.css` | Serif/sans/mono, B&W oklch palette. |
 | `attached_assets/` | **Review** for cover images / logos worth keeping | |
+| Any `.replit`, `replit.nix`, `replit.md`, `.upm/`, Replit banner scripts in `index.html` | **Discard on sight** | See 9.1. |
 
 **Net effect:** ~40% of prototype code lives on in some form; 60% is either framework-specific plumbing or scales into new architecture.
+
+### 9.1 Replit Purge Rule (mandatory)
+
+The uploaded prototype was built on Replit. **Zero Replit references may cross into this project.** Applies to every port operation.
+
+Purge on the way in:
+
+- **Files:** `.replit`, `replit.nix`, `replit.md`, `.upm/`, `.config/`, `.breakpoints`, Replit-specific screenshots in `attached_assets/`.
+- **Package deps:** `@replit/vite-plugin-*`, `@replit/database`, `@replit/object-storage`, any package scoped `@replit/*`. Remove from `package.json`, do not carry over.
+- **HTML:** the Replit dev banner script tag in `index.html` (`https://replit.com/public/js/replit-dev-banner.js`) and any Replit meta tags.
+- **Env vars:** `REPL_ID`, `REPL_SLUG`, `REPL_OWNER`, `REPLIT_DB_URL`, `REPLIT_DOMAINS`, references to `process.env.REPL_*`.
+- **Config:** any `vite.config.ts` plugin block referencing Replit; Replit-specific paths in `tsconfig.json`.
+- **Comments and copy:** grep for `replit` (case-insensitive) in every ported file. Rename, rewrite, or delete.
+- **Git history / commit messages:** not a concern (fresh repo).
+
+Enforcement:
+
+- Add `scripts/check-no-replit.sh` to the CI pipeline (§13.7). Greps the whole repo for `replit` (case-insensitive) with an allow-list of exactly zero files. Any hit fails the build.
+- The port checklist for each salvaged file includes "grep -i replit" as the final step before commit.
+
+
 
 ---
 
