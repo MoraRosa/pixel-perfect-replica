@@ -453,4 +453,268 @@ Please answer these inline (add "→ ANSWER:" under each) before we start Phase 
 
 ---
 
-*End of v0.1 spec. Edit freely; every change here saves us from doing rework in code.*
+---
+
+## 0. Engineering Principles (project law)
+
+Non-negotiable. Every PR is judged against these. Adapted from the user's own architecture rules.
+
+### 0.1 Vendor Independence — Ports & Adapters (Hexagonal)
+
+- Business logic depends ONLY on **ports** (TypeScript interfaces).
+- Vendor SDKs (`stripe`, `resend`, `@aws-sdk/client-s3`, `better-auth`, `pg`) are imported ONLY inside **adapters**.
+- Composition root (`backend/src/server.ts`) is the ONLY file that wires adapters to ports.
+- Swapping a vendor = writing a new adapter + one line change in the composition root. Zero touches to features.
+- **User-facing copy never names a vendor.** "Payment method" not "Stripe". "Email" not "Resend". Legal ToS links + non-removable vendor iframes are the only exceptions.
+
+### 0.2 Modularity & Deletability
+
+- Each backend feature lives in `backend/src/features/<name>/` with its own routes, service, repository, tests, schema.
+- **The delete test:** `rm -rf backend/src/features/grant-packs && pnpm build` → still passes. Enforced by a lint rule `no-cross-feature-imports`.
+- Shared infrastructure (auth middleware, tenant resolution, logger, error handler) lives in `backend/src/shared/`. Nothing else is shared code.
+- Frontend features mirror the same structure under `apps/web/src/features/<name>/`.
+
+### 0.3 No Redundancy
+
+- Any function used by 2+ files must be extracted to a shared module. Zero copy-paste.
+- Every utility exists in exactly one place. Others import from it.
+
+### 0.4 Scalability
+
+- Written for a team of 10, not a solo dev.
+- Assume 10x codebase growth in 12 months. Abstractions now prevent rewrites later.
+- Every file ≤ 200 lines. Larger = split.
+
+### 0.5 Portability Test
+
+Two commands, always passing:
+
+```bash
+# 1. Move DB: dump from provider A, restore to provider B. Change DATABASE_URL. App works.
+pg_dump $OLD_URL | psql $NEW_URL
+
+# 2. Move backend host: build container, deploy anywhere with Node 22 + Postgres access. App works.
+docker build -t tmr-backend backend/ && fly deploy   # or railway up, or docker run
+```
+
+If either breaks, we've violated a principle.
+
+---
+
+## 11. Monorepo & Ports-and-Adapters Architecture
+
+### 11.1 Stack (revised)
+
+| Layer | Choice | Rationale |
+|---|---|---|
+| **DB** | Postgres (Neon dev, self-hosted Postgres on Fly for prod option) | Universal wire protocol. No vendor extensions. |
+| **DB access** | Drizzle ORM + plain SQL migrations | Drizzle is thin, portable; migrations are `.sql` files. |
+| **Backend** | Fastify (Node 22, TypeScript) on Fly.io | Faster + more modular than Express. Fly = long-lived processes for queues/cron. |
+| **Web app** | TanStack Start on Cloudflare Pages | SSR + edge. `apps/web/`. |
+| **Admin app** | TanStack Start on Cloudflare Pages | Separate app, shares `packages/ui` + `packages/api-client`. `apps/admin/`. |
+| **Mobile (Phase 3+)** | Expo / React Native | Shares `packages/api-client` + `packages/domain`. |
+| **Auth** | Better Auth (self-hostable, TypeScript) behind `AuthPort` | Zero vendor lock-in. Email/password + Google + Apple + sessions + password reset built-in. |
+| **Email** | Resend (default adapter) behind `EmailPort`. Postmark + SES + SMTP adapters standby. | React Email templates are provider-agnostic. |
+| **Payments** | Stripe (default adapter) behind `PaymentPort`. Paddle adapter possible later. | Only real choice for CA+US SaaS. |
+| **Storage** | S3 API via `@aws-sdk/client-s3` behind `StoragePort`. Default adapter targets Cloudflare R2. | S3 API works with R2, B2, MinIO, Wasabi, AWS. |
+| **Queue/Cron** | `pg-boss` (Postgres-native jobs) | No Redis. Moves with the DB. |
+| **Logs/Metrics** | Pino → stdout → Fly logs → Better Stack (optional adapter) | Structured logs are portable. |
+
+### 11.2 Monorepo layout
+
+pnpm workspaces + Turborepo.
+
+```
+themarketreport/
+├── apps/
+│   ├── web/                          # TanStack Start (public + vendor app)
+│   ├── admin/                        # TanStack Start (internal admin console)
+│   └── mobile/                       # Expo (Phase 3+, empty for now)
+│
+├── packages/
+│   ├── api-client/                   # Typed HTTP client. ZERO vendor imports.
+│   ├── domain/                       # Zod schemas + TS types (Report, Market, Occurrence, User)
+│   ├── ui/                           # Shadcn primitives + brand components
+│   ├── email-templates/              # React Email components (framework-agnostic)
+│   └── config/                       # Shared tsconfig, eslint, tailwind, prettier presets
+│
+├── backend/
+│   ├── src/
+│   │   ├── ports/                    # Interfaces ONLY. No implementations.
+│   │   │   ├── AuthPort.ts
+│   │   │   ├── EmailPort.ts
+│   │   │   ├── PaymentPort.ts
+│   │   │   ├── StoragePort.ts
+│   │   │   ├── QueuePort.ts
+│   │   │   └── DbPort.ts
+│   │   ├── adapters/                 # Vendor SDK imports live ONLY here.
+│   │   │   ├── auth/betterAuth/
+│   │   │   ├── email/resend/         email/postmark/  email/ses/  email/smtp/
+│   │   │   ├── payments/stripe/
+│   │   │   ├── storage/s3/
+│   │   │   ├── queue/pgBoss/
+│   │   │   └── db/postgres/          # Drizzle client + repos
+│   │   ├── features/                 # ← deletable slices
+│   │   │   ├── markets/              # routes.ts, service.ts, repo.ts, schema.ts, *.test.ts
+│   │   │   ├── occurrences/
+│   │   │   ├── reports/
+│   │   │   ├── subscriptions/
+│   │   │   ├── grant-packs/
+│   │   │   ├── notifications/
+│   │   │   └── admin/
+│   │   ├── shared/                   # auth middleware, error handler, logger, tenant ctx
+│   │   └── server.ts                 # COMPOSITION ROOT: wires ports → adapters
+│   ├── migrations/                   # plain .sql, checked in, ordered
+│   ├── drizzle.config.ts
+│   ├── fly.toml
+│   └── Dockerfile
+│
+├── infra/
+│   ├── docker-compose.yml            # local Postgres + Mailhog for dev
+│   └── github-actions/               # CI: lint, typecheck, test, migrate-check, deploy
+│
+├── docs/
+│   ├── vision.md                     # this file
+│   ├── architecture.md               # ports & adapters diagrams
+│   └── runbook.md                    # ops: migrate, rollback, rotate keys
+│
+├── pnpm-workspace.yaml
+├── turbo.json
+└── package.json
+```
+
+### 11.3 Port contract example
+
+```ts
+// backend/src/ports/EmailPort.ts
+export interface EmailAddress { email: string; name?: string }
+
+export interface SendEmailInput {
+  to: EmailAddress | EmailAddress[];
+  templateId: string;                // e.g. 'report-window-opens'
+  data: Record<string, unknown>;
+  idempotencyKey: string;
+  replyTo?: EmailAddress;
+}
+
+export interface EmailPort {
+  send(input: SendEmailInput): Promise<{ providerMessageId: string }>;
+  sendBatch(inputs: SendEmailInput[]): Promise<{ providerMessageId: string }[]>;
+}
+```
+
+```ts
+// backend/src/adapters/email/resend/ResendEmailAdapter.ts
+import { Resend } from 'resend';                 // ← the ONLY file importing 'resend'
+import type { EmailPort, SendEmailInput } from '@/ports/EmailPort';
+import { renderTemplate } from '@packages/email-templates';
+
+export class ResendEmailAdapter implements EmailPort { /* ... */ }
+```
+
+```ts
+// backend/src/server.ts (composition root — the ONLY wiring file)
+const email: EmailPort = process.env.EMAIL_PROVIDER === 'postmark'
+  ? new PostmarkEmailAdapter(env.POSTMARK_KEY)
+  : new ResendEmailAdapter(env.RESEND_KEY);
+
+const payments: PaymentPort = new StripePaymentAdapter(env.STRIPE_KEY);
+const auth: AuthPort = new BetterAuthAdapter({ db, secret: env.AUTH_SECRET });
+// ...
+const app = buildApp({ email, payments, auth, /* ... */ });
+```
+
+Features receive ports via DI:
+
+```ts
+// backend/src/features/reports/service.ts
+export class ReportsService {
+  constructor(
+    private readonly repo: ReportsRepo,
+    private readonly email: EmailPort,      // ← port, not adapter
+    private readonly queue: QueuePort,
+  ) {}
+  // ... business logic. Zero vendor imports.
+}
+```
+
+### 11.4 Enforcement
+
+- **ESLint `no-restricted-imports`:** features cannot import from `adapters/*` or vendor packages (`stripe`, `resend`, etc.). Only `ports/*` and `shared/*` allowed.
+- **ESLint `boundaries` plugin:** features cannot import from other features.
+- **CI check:** `pnpm test:delete-feature grant-packs` — script that copies the repo to tmp, deletes the feature dir, runs typecheck + build. Must pass.
+- **Copy audit:** grep CI job fails the build if user-facing files (`.tsx`, `email-templates/`) contain "Stripe", "Resend", "Supabase", "Better Auth", etc. outside allowlisted legal-copy files.
+
+### 11.5 Auth via Better Auth
+
+- `BetterAuthAdapter` implements our `AuthPort` (`signUp`, `signIn`, `signOut`, `getSession`, `sendPasswordReset`, `verifyEmail`, `oauth`).
+- Session tokens: JWT access (15min) + opaque refresh token in Postgres. `sessions` table is ours; we own the schema.
+- OAuth: Google + Apple. Config lives in env vars, adapter registers them with Better Auth.
+- `apps/web` and `apps/admin` talk to `/api/auth/*` on the backend via `@packages/api-client`. No Better Auth code in the frontend — only its cookie/token contract.
+- If we ever leave Better Auth: write a new `AuthPort` adapter (e.g. Lucia, custom). Frontend + features untouched.
+
+### 11.6 Email pipeline (revised §7)
+
+- Cron job (`pg-boss` scheduled) checks for occurrences that ended and enqueues `report-window-opens` emails per followed user.
+- Worker consumes queue, calls `emailPort.send()`.
+- `EmailPort` default adapter = Resend. Idempotency key prevents dupes on retry.
+- Templates in `packages/email-templates/` — React Email → HTML string. Provider-agnostic.
+- Bounce/complaint webhook → `POST /api/public/email/webhook` → verifies signature → writes to `suppressed_emails` table (ours).
+- Unsubscribe: `/unsubscribe?token=…` → hits backend → updates `notification_preferences`.
+
+### 11.7 Payments pipeline (revised §6)
+
+- `PaymentPort` methods: `createCheckoutSession`, `createPortalSession`, `cancelSubscription`, `getSubscription`, `handleWebhookEvent(rawBody, signature)`.
+- `StripePaymentAdapter` translates Stripe webhook events → domain events (`SubscriptionActivated`, `SubscriptionCancelled`, `PaymentFailed`, `TrialEnding`).
+- `subscriptions` table is ours (mirror of Stripe state). Features read from our table, never from Stripe API in hot paths.
+- Frontend uses hosted Checkout (redirect) — no Stripe Elements to avoid PCI scope creep. UI copy: "Payment", never "Stripe".
+
+### 11.8 Deployment topology
+
+```
+                        Cloudflare Pages (edge)
+                        ┌─────────────────────┐
+   users ─── HTTPS ──►  │  apps/web (SSR)     │──┐
+                        │  apps/admin (SSR)   │  │
+                        └─────────────────────┘  │  fetch /api/*
+                                                 ▼
+                                    ┌────────────────────────┐
+                                    │  Fastify on Fly.io     │
+                                    │  backend/  (Node 22)   │
+                                    │  pg-boss worker + web  │
+                                    └───────────┬────────────┘
+                                                │
+                        ┌───────────────────────┼───────────────────────┐
+                        ▼                       ▼                       ▼
+                  Postgres (Neon)         R2 (S3 API)              Resend / Stripe
+                  own schema           storage adapter          via ports+adapters
+```
+
+Everything above the dashed line (adapters) is swappable. Anything below is a standard interface (S3, SMTP, Postgres wire protocol, HTTPS).
+
+---
+
+## 12. Revised Roadmap (supersedes §8 Phase 0)
+
+**Phase 0a — Monorepo scaffold** (this project, next 1-2 sessions)
+1. Convert current TanStack app into `apps/web/`.
+2. Create `pnpm-workspace.yaml`, `turbo.json`, root `package.json`.
+3. Scaffold `packages/{api-client,domain,ui,email-templates,config}` (empty but wired).
+4. Scaffold `backend/` skeleton: Fastify server, health route, port interfaces, empty adapters, one feature (`markets`) as reference pattern.
+5. `docker-compose.yml` for local Postgres.
+6. First SQL migration: `users`, `sessions`, `user_profiles`, `user_roles`, `markets`, `market_occurrences`.
+7. Better Auth adapter + email/password sign-up working end-to-end (`apps/web` → `@packages/api-client` → backend `/api/auth/*` → Better Auth → Postgres).
+8. CI: lint + typecheck + test + delete-feature test.
+- **Exit criteria:** `pnpm dev` runs web + admin + backend + Postgres locally. Signup + login work. A test market renders on `/markets/:slug`.
+
+**Phase 0b — Ports coverage**
+- Email adapter (Resend) + one test email flow (welcome email on signup).
+- Storage adapter (R2) + presigned upload URL endpoint.
+- Payment adapter (Stripe) + Checkout redirect + webhook receiver + subscriptions table.
+- Queue adapter (pg-boss) + one scheduled job (cleanup expired sessions).
+
+**Phase 1+** — as in §8, now built on the vendor-agnostic base.
+
+---
+
+*End of v0.2 spec. Edit freely; every change here saves us from doing rework in code.*
