@@ -1,9 +1,11 @@
 # TheMarketReport — V1 Specification
 
-**Status:** Draft v0.1 — living document. We edit this together before we write app code.
+**Status:** Draft v0.2 — living document. We edit this together before we write app code.
 **Owner:** Product (you) + Lovable agent
 **Codename in repo:** Market-Ledger
 **Public brand:** TheMarketReport
+
+> **v0.2 changes:** Replaced Lovable Cloud with a vendor-agnostic stack (Postgres + Fastify on Fly.io + Better Auth + Cloudflare Pages). Added §0 Engineering Principles and §11 Monorepo & Ports-and-Adapters Architecture. Revised §5 (self-hosted Better Auth), §6 (Stripe behind PaymentPort adapter), §7 (Resend behind EmailPort adapter, pg-boss queue).
 
 ---
 
