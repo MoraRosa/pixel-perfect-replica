@@ -840,4 +840,155 @@ Any failure blocks merge. No exceptions, no "we'll fix it next sprint".
 
 ---
 
-*End of v0.2 spec. Edit freely; every change here saves us from doing rework in code.*
+## 14. CI/CD Pipeline
+
+One commit triggers the full enterprise-grade flow. No manual steps between "code merged" and "code live in production".
+
+### 14.1 Platform
+
+- **GitHub Actions.** Free for public repos, cheap for private, YAML is portable to GitLab CI / Woodpecker / self-hosted runners - consistent with our no-vendor-lock rule.
+- All workflows live under `.github/workflows/`.
+- All scripts referenced by workflows live under `scripts/` and are runnable locally by any dev (no CI-only magic).
+
+### 14.2 Pull Request Pipeline (`.github/workflows/ci.yml`)
+
+Runs on every PR and every push to a non-`main` branch. Every step is a hard gate - one failure blocks merge.
+
+```text
+push / pull_request
+  |-- setup           pnpm install --frozen-lockfile, cache node_modules
+  |-- lint            eslint + prettier --check
+  |-- typecheck       tsgo across all packages (apps, backend, packages/*)
+  |-- ascii-check     scripts/check-ascii.sh  (source is 0x00-0x7F only)
+  |-- replit-purge    scripts/check-no-replit.sh  (zero references, ever)
+  |-- copy-audit      scripts/check-copy-audit.sh  (no hardcoded strings in UI)
+  |-- vendor-mask     scripts/check-vendor-names.sh  (no "Stripe"/"Resend"/etc in UI)
+  |-- unit            vitest run  (per package, parallel)
+  |-- integration     backend + ephemeral Postgres via docker-compose
+  |-- a11y            axe-core against every built route
+  |-- e2e             Playwright smoke suite against built preview
+  |-- build           all apps + backend build cleanly
+  |-- migrate-check   drizzle-kit check (migrations ordered, no drift)
+  |-- deps-scan       pnpm audit + secret scan (gitleaks)
+```
+
+Concurrency: cancel in-progress runs on the same branch when a new commit lands. PR cannot merge without all green checks and one review approval.
+
+### 14.3 Main Branch Pipeline (`.github/workflows/deploy.yml`)
+
+Runs on push to `main` (i.e., after PR merge). Deploys backend, web, admin, and DB atomically. Rolls back on any smoke-test failure.
+
+```text
+push to main
+  |-- rerun full ci.yml as a gate (belt and suspenders)
+  |
+  |-- db-migrate         drizzle-kit push against prod Postgres
+  |                        - forward-only, wrapped in a transaction
+  |                        - fails deploy if any migration errors
+  |
+  |-- deploy-backend     flyctl deploy backend/
+  |                        - blue/green: new machine boots, passes health check,
+  |                          traffic shifts, old machine drains
+  |                        - health check hits GET /health (checks DB, queue, storage)
+  |
+  |-- deploy-web         wrangler pages deploy apps/web/dist
+  |-- deploy-admin       wrangler pages deploy apps/admin/dist
+  |
+  |-- smoke              Playwright smoke against production URLs
+  |                        - homepage 200, signup works, login works,
+  |                          one authenticated read works
+  |                        - failure triggers rollback job
+  |
+  |-- rollback (on smoke fail)
+  |                        - flyctl releases rollback
+  |                        - wrangler pages rollback
+  |                        - drizzle-kit does NOT auto-revert (migrations are
+  |                          forward-only); a revert migration must ship
+  |                          as a follow-up PR
+  |
+  |-- notify             post deploy summary to team channel
+```
+
+### 14.4 Environments
+
+| Environment | Trigger        | Backend            | Web/Admin                | DB                      |
+| ----------- | -------------- | ------------------ | ------------------------ | ----------------------- |
+| local       | dev machine    | `pnpm dev`         | `pnpm dev`               | docker-compose Postgres |
+| preview     | every PR       | Fly.io preview app | Cloudflare Pages preview | ephemeral Neon branch   |
+| production  | push to main   | Fly.io prod        | Cloudflare Pages prod    | Neon prod               |
+
+Preview environments are torn down when the PR closes. Every PR gets a shareable preview URL for review + a11y + copy checks.
+
+### 14.5 Secrets in CI
+
+- GitHub Actions secrets store deploy tokens only (FLY_API_TOKEN, CLOUDFLARE_API_TOKEN, NEON_API_KEY).
+- Application secrets (DATABASE_URL, STRIPE_SECRET_KEY, RESEND_API_KEY, etc.) live in Fly.io / Cloudflare Pages env stores, never in the repo, never in CI logs.
+- Zod env validation at startup means a missing secret crashes the boot with a clear message - no silent misconfig.
+
+### 14.6 Non-negotiable Gates
+
+Merge is impossible if any of these fail:
+1. Any typecheck error.
+2. Any ESLint error.
+3. Any accessibility violation (axe-core serious/critical).
+4. Any non-ASCII byte in source.
+5. Any Replit reference.
+6. Any vendor name leak in UI copy.
+7. Any hardcoded string in a UI component (must go through `useCopy`).
+8. Any migration drift.
+9. Any failing test at any level.
+
+Green CI is the definition of "done". Not "works on my machine", not "will fix in follow-up".
+
+---
+
+## 15. Prototype Migration Protocol
+
+We are building from scratch. The Replit prototype is a **reference for UX flows, copy, and domain logic** - not code to salvage wholesale.
+
+### 15.1 Location
+
+- User drops the prototype into `_prototype/` at the repo root.
+- `_prototype/` is listed in:
+  - `.gitignore` (never committed)
+  - root `tsconfig.json` `exclude`
+  - ESLint `ignores`
+  - Vite / build `exclude`
+  - CI path filters (workflows skip it entirely)
+- Nothing under `_prototype/` can be imported by anything under `apps/`, `backend/`, or `packages/`. A CI check enforces this.
+
+### 15.2 Migration Flow (per feature)
+
+For each feature we port, in order:
+
+1. **Read** the prototype's implementation as reference - screens, copy, business rules, edge cases.
+2. **Extract** domain rules into a spec bullet in `docs/vision.md` if not already there.
+3. **Design** the port in our architecture: domain types in `packages/domain/`, port interfaces in `backend/src/ports/`, adapter in `backend/src/adapters/`, feature module in `backend/src/features/<name>/`, UI in `apps/web/`.
+4. **Write** the code fresh, applying every §13 standard (ASCII, WCAG AAA, `useCopy`, no vendor names, Zod validation, tests, a11y).
+5. **Purge check** every file before commit:
+   - `grep -i replit` returns nothing
+   - `scripts/check-ascii.sh` passes on the new files
+   - `scripts/check-vendor-names.sh` passes on the new UI files
+6. **Test** - unit + integration + a11y + e2e for the ported feature.
+7. **Merge** through the normal PR pipeline (§14.2).
+
+### 15.3 What We Never Copy Verbatim
+
+- Package dependencies (audit each one; many prototype deps will be Replit-specific or Node-only).
+- Config files (`.replit`, `replit.nix`, `replit.md`, `.upm/`, `.config/`, Replit vite plugins, Replit-flavored tsconfig).
+- HTML shells (Replit dev banner script must not survive).
+- Env var names starting with `REPL_`.
+- Vendor names in copy (`Stripe`, `Resend`, `Postmark`, `Twilio`, etc. - replace with capability language per §5.1.5).
+
+### 15.4 Deletion
+
+When Phase 1 ships and every prototype feature is either ported or explicitly deprecated:
+
+- Delete `_prototype/` in a single PR titled `chore: remove prototype reference`.
+- Run `scripts/check-no-replit.sh` across the whole repo one final time. Zero hits.
+- Tag the release `v1.0.0-prototype-free`.
+
+---
+
+*End of v0.3 spec. Edit freely; every change here saves us from doing rework in code.*
+
