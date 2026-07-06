@@ -1,0 +1,19 @@
+{
+  "name": "@market-ledger/api-client",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Typed HTTP client for @market-ledger/backend. Generated from OpenAPI. Consumed by web and admin.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "echo 'no lint yet' && exit 0",
+    "typecheck": "echo 'no typecheck yet' && exit 0",
+    "test": "echo 'no tests yet' && exit 0",
+    "build": "echo 'source-only package; no build' && exit 0",
+    "generate": "echo 'openapi generator not yet wired' && exit 0"
+  }
+}

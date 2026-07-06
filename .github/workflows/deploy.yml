@@ -1,0 +1,103 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "20.11.0"
+  PNPM_VERSION: "9.12.0"
+
+jobs:
+  # Belt-and-suspenders: rerun the full CI gate on main before shipping.
+  ci-gate:
+    name: Re-run CI gate on main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:all
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  migrate:
+    name: Apply database migrations (forward-only)
+    runs-on: ubuntu-latest
+    needs: ci-gate
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Run drizzle-kit migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: pnpm --filter @market-ledger/backend migrate
+
+  deploy-backend:
+    name: Deploy backend (blue/green)
+    runs-on: ubuntu-latest
+    needs: migrate
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy via flyctl
+        run: echo "flyctl deploy --strategy bluegreen (wired when backend ships)"
+
+  deploy-web:
+    name: Deploy web
+    runs-on: ubuntu-latest
+    needs: deploy-backend
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy via wrangler
+        run: echo "wrangler pages deploy (wired when web hosting is chosen)"
+
+  deploy-admin:
+    name: Deploy admin
+    runs-on: ubuntu-latest
+    needs: deploy-backend
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy via wrangler
+        run: echo "wrangler pages deploy (wired when admin ships)"
+
+  smoke:
+    name: Production smoke tests
+    runs-on: ubuntu-latest
+    needs: [deploy-web, deploy-admin]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Playwright smoke against production URLs
+        run: echo "smoke suite wired with production URLs in Phase 1"
+
+  rollback-on-failure:
+    name: Auto-rollback on smoke failure
+    runs-on: ubuntu-latest
+    needs: smoke
+    if: failure()
+    steps:
+      - name: Roll back backend + web + admin
+        run: echo "rollback commands wired with hosting choice"

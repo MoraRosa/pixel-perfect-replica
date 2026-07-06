@@ -1,0 +1,14 @@
+{
+  "name": "@market-ledger/admin",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Admin console. Scaffolded empty; feature work begins after Phase 1 backend lands.",
+  "type": "module",
+  "scripts": {
+    "dev": "echo 'admin app not yet scaffolded' && exit 0",
+    "build": "echo 'admin app not yet scaffolded' && exit 0",
+    "lint": "echo 'admin app not yet scaffolded' && exit 0",
+    "typecheck": "echo 'admin app not yet scaffolded' && exit 0",
+    "test": "echo 'admin app not yet scaffolded' && exit 0"
+  }
+}
