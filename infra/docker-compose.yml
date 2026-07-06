@@ -1,0 +1,62 @@
+# Local development infrastructure.
+# Every dependency the backend needs, running as containers.
+# Nothing here ever runs in production - production is managed platforms.
+#
+# Usage:
+#   pnpm infra:up      # start
+#   pnpm infra:down    # stop
+#   pnpm infra:logs    # tail logs
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: market-ledger-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: market_ledger
+      POSTGRES_PASSWORD: local_dev_only
+      POSTGRES_DB: market_ledger
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U market_ledger -d market_ledger"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailhog:
+    # Local SMTP + web UI at http://localhost:8025.
+    # The email outbound adapter points here in dev so no real vendor is called.
+    image: mailhog/mailhog:latest
+    container_name: market-ledger-mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025"  # SMTP
+      - "8025:8025"  # Web UI
+
+  minio:
+    # S3-compatible object store for local file uploads.
+    # Console at http://localhost:9001. Prod uses R2 / S3 behind the same port.
+    image: minio/minio:latest
+    container_name: market-ledger-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: market_ledger
+      MINIO_ROOT_PASSWORD: local_dev_only
+    ports:
+      - "9000:9000"  # S3 API
+      - "9001:9001"  # Console
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+  minio_data:

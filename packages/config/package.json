@@ -1,0 +1,13 @@
+{
+  "name": "@market-ledger/config",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Shared config: eslint, prettier, tsconfig bases, tailwind preset.",
+  "type": "module",
+  "scripts": {
+    "lint": "echo 'config package; nothing to lint' && exit 0",
+    "typecheck": "echo 'config package; nothing to typecheck' && exit 0",
+    "test": "echo 'config package; nothing to test' && exit 0",
+    "build": "echo 'config package; nothing to build' && exit 0"
+  }
+}

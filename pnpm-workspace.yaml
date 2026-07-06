@@ -1,0 +1,6 @@
+packages:
+  - "apps/*"
+  - "backend"
+  - "packages/*"
+
+# _prototype/ is intentionally excluded. It is reference-only and never built.

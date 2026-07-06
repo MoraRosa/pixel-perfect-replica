@@ -1,0 +1,16 @@
+{
+  "name": "@market-ledger/backend",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Fastify + Drizzle + Better Auth API. Hexagonal core, vendor adapters at edges.",
+  "type": "module",
+  "scripts": {
+    "dev": "echo 'backend not yet scaffolded' && exit 0",
+    "build": "echo 'backend not yet scaffolded' && exit 0",
+    "lint": "echo 'backend not yet scaffolded' && exit 0",
+    "typecheck": "echo 'backend not yet scaffolded' && exit 0",
+    "test": "echo 'backend not yet scaffolded' && exit 0",
+    "migrate": "echo 'drizzle-kit migrate not yet scaffolded' && exit 0",
+    "migrate:check": "echo 'drizzle-kit check not yet scaffolded' && exit 0"
+  }
+}
