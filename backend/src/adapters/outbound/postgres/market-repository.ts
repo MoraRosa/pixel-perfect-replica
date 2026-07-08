@@ -25,9 +25,13 @@ export function createMarketRepository(db: Db): MarketRepository {
       return Market.parse(row);
     },
     async update(id: MarketId, patch: MarketUpdate) {
+      const values: Record<string, unknown> = { updatedAt: new Date() };
+      for (const [k, v] of Object.entries(patch)) {
+        if (v !== undefined) values[k] = v;
+      }
       const [row] = await db
         .update(markets)
-        .set({ ...patch, updatedAt: new Date() })
+        .set(values)
         .where(eq(markets.id, id))
         .returning();
       if (!row) throw new Error(`Market ${id} not found`);
