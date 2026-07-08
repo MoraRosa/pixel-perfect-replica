@@ -1,0 +1,68 @@
+import type { OccurrenceId, UserId } from "@market-ledger/domain";
+import type { Env } from "./config/env";
+import { systemClock, type Clock } from "./ports/clock";
+import type {
+  MarketRepository,
+  OccurrenceRepository,
+  VendorReportRepository,
+} from "./ports";
+import { createDb, type Db } from "./adapters/outbound/postgres/client";
+import { createMarketRepository } from "./adapters/outbound/postgres/market-repository";
+import { createOccurrenceRepository } from "./adapters/outbound/postgres/occurrence-repository";
+import { createVendorReportRepository } from "./adapters/outbound/postgres/vendor-report-repository";
+import { submitVendorReport } from "./application/submit-vendor-report";
+import { getOccurrenceSignals } from "./application/get-occurrence-signals";
+
+/**
+ * Composition root. The only module that knows about concrete
+ * adapters. Everything else receives its dependencies through this
+ * container.
+ */
+
+export type AppContainer = {
+  clock: Clock;
+  repositories: {
+    markets: MarketRepository;
+    occurrences: OccurrenceRepository;
+    reports: VendorReportRepository;
+  };
+  useCases: {
+    submitVendorReport: (input: {
+      userId: UserId | null;
+      payload: unknown;
+    }) => ReturnType<ReturnType<typeof submitVendorReport>>;
+    getOccurrenceSignals: (id: OccurrenceId) => ReturnType<
+      ReturnType<typeof getOccurrenceSignals>
+    >;
+  };
+  shutdown: () => Promise<void>;
+};
+
+export function buildAppContainer(env: Env): AppContainer {
+  const { db, close } = createDb(env.DATABASE_URL);
+  return buildAppContainerWith(db, close);
+}
+
+export function buildAppContainerWith(
+  db: Db,
+  shutdown: () => Promise<void> = async () => {},
+): AppContainer {
+  const clock = systemClock;
+  const repositories = {
+    markets: createMarketRepository(db),
+    occurrences: createOccurrenceRepository(db),
+    reports: createVendorReportRepository(db),
+  };
+  const useCases = {
+    submitVendorReport: submitVendorReport({
+      occurrences: repositories.occurrences,
+      reports: repositories.reports,
+      clock,
+    }),
+    getOccurrenceSignals: getOccurrenceSignals({
+      occurrences: repositories.occurrences,
+      reports: repositories.reports,
+    }),
+  };
+  return { clock, repositories, useCases, shutdown };
+}
