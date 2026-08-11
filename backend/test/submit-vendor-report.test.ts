@@ -34,6 +34,8 @@ function makeOccurrence(open: Date, close: Date): MarketOccurrence {
     status: "completed",
     vendorReportsOpenAt: open,
     vendorReportsCloseAt: close,
+    cancelledAt: null,
+    cancellationReason: null,
     createdAt: new Date("2026-06-01T00:00:00Z"),
   };
 }
