@@ -96,6 +96,7 @@ const validPayload: NewVendorReport = {
   wouldAttendAgain: true,
   seasonalNotes: null,
   vendorNotes: null,
+  photos: null,
 };
 
 describe("submitVendorReport", () => {
