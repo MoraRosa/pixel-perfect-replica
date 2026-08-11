@@ -7,6 +7,7 @@ import type {
   VendorReportRepository,
 } from "./ports";
 import { createDb, type Db } from "./adapters/outbound/postgres/client";
+import { createAuth, type Auth } from "./adapters/outbound/auth/better-auth";
 import { createMarketRepository } from "./adapters/outbound/postgres/market-repository";
 import { createOccurrenceRepository } from "./adapters/outbound/postgres/occurrence-repository";
 import { createVendorReportRepository } from "./adapters/outbound/postgres/vendor-report-repository";
@@ -20,6 +21,7 @@ import { getOccurrenceSignals } from "./application/get-occurrence-signals";
  */
 
 export type AppContainer = {
+  auth: Auth;
   clock: Clock;
   repositories: {
     markets: MarketRepository;
@@ -40,14 +42,19 @@ export type AppContainer = {
 
 export function buildAppContainer(env: Env): AppContainer {
   const { db, close } = createDb(env.DATABASE_URL);
-  return buildAppContainerWith(db, close);
+  return buildAppContainerWith(env, db, close);
 }
 
 export function buildAppContainerWith(
+  env: Env,
   db: Db,
   shutdown: () => Promise<void> = async () => {},
 ): AppContainer {
   const clock = systemClock;
+  const auth = createAuth(db, {
+    secret: env.BETTER_AUTH_SECRET,
+    baseURL: env.BETTER_AUTH_URL,
+  });
   const repositories = {
     markets: createMarketRepository(db),
     occurrences: createOccurrenceRepository(db),
@@ -64,5 +71,5 @@ export function buildAppContainerWith(
       reports: repositories.reports,
     }),
   };
-  return { clock, repositories, useCases, shutdown };
+  return { auth, clock, repositories, useCases, shutdown };
 }

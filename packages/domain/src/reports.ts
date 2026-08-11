@@ -3,6 +3,7 @@ import { OccurrenceId, UserId, VendorReportId } from "./ids";
 import {
   Advertising,
   FootTraffic,
+  ModerationState,
   OrganizerQuality,
   SalesOutcome,
   VendorCategory,
@@ -13,9 +14,14 @@ import { Market } from "./markets";
 
 /**
  * A vendor's post-market report for a single occurrence. Reports are
- * append-only from the vendor's perspective; the isFlagged bit is an
- * admin/moderation signal set by the application layer.
+ * append-only from the vendor's perspective; the moderationState field
+ * is an admin/moderation signal set by the application layer.
  */
+
+const photoSchema = z.object({
+  url: z.string().url().max(500),
+  altText: z.string().trim().max(200).nullable().default(null),
+});
 
 export const VendorReport = z.object({
   id: VendorReportId,
@@ -30,6 +36,9 @@ export const VendorReport = z.object({
   wouldAttendAgain: z.boolean().nullable(),
   seasonalNotes: z.string().trim().max(2000).nullable(),
   vendorNotes: z.string().trim().max(2000).nullable(),
+  photos: z.array(photoSchema).max(3).nullable().default(null),
+  submittedFromIpHash: z.string().trim().max(128).nullable().default(null),
+  moderationState: ModerationState.default("visible"),
   submittedAt: z.date(),
   isFlagged: z.boolean().default(false),
 });
@@ -37,7 +46,7 @@ export type VendorReport = z.infer<typeof VendorReport>;
 
 /**
  * Payload a vendor submits. Server assigns id, userId (from session),
- * submittedAt, and isFlagged=false.
+ * submittedAt, moderationState, and isFlagged=false.
  */
 export const NewVendorReport = z.object({
   occurrenceId: OccurrenceId,
@@ -50,6 +59,7 @@ export const NewVendorReport = z.object({
   wouldAttendAgain: z.boolean().nullable().default(null),
   seasonalNotes: z.string().trim().max(2000).nullable().default(null),
   vendorNotes: z.string().trim().max(2000).nullable().default(null),
+  photos: z.array(photoSchema).max(3).nullable().default(null),
 });
 export type NewVendorReport = z.infer<typeof NewVendorReport>;
 

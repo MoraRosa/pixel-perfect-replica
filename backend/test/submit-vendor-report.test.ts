@@ -34,6 +34,8 @@ function makeOccurrence(open: Date, close: Date): MarketOccurrence {
     status: "completed",
     vendorReportsOpenAt: open,
     vendorReportsCloseAt: close,
+    cancelledAt: null,
+    cancellationReason: null,
     createdAt: new Date("2026-06-01T00:00:00Z"),
   };
 }
@@ -69,6 +71,9 @@ function makeDeps(occurrence: MarketOccurrence | null, now: Date) {
         wouldAttendAgain: input.wouldAttendAgain,
         seasonalNotes: input.seasonalNotes,
         vendorNotes: input.vendorNotes,
+        photos: input.photos ?? null,
+        submittedFromIpHash: null,
+        moderationState: "visible",
         submittedAt: now,
         isFlagged: false,
       };
@@ -91,6 +96,7 @@ const validPayload: NewVendorReport = {
   wouldAttendAgain: true,
   seasonalNotes: null,
   vendorNotes: null,
+  photos: null,
 };
 
 describe("submitVendorReport", () => {

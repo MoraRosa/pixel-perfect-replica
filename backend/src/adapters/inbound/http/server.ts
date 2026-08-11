@@ -4,6 +4,7 @@ import helmet from "@fastify/helmet";
 import sensible from "@fastify/sensible";
 import type { Env } from "../../../config/env";
 import type { AppContainer } from "../../../composition";
+import { authPlugin } from "./plugins/auth";
 import { registerHealthRoutes } from "./routes/health";
 import { registerMarketRoutes } from "./routes/markets";
 import { registerOccurrenceRoutes } from "./routes/occurrences";
@@ -26,6 +27,7 @@ export async function buildHttpServer(
     credentials: true,
   });
   await server.register(sensible);
+  await server.register(authPlugin, { auth: app.auth });
 
   await server.register(async (api) => {
     await registerHealthRoutes(api);

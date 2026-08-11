@@ -31,7 +31,12 @@ export type IndoorOutdoor = z.infer<typeof IndoorOutdoor>;
 export const WeatherExposure = z.enum(["low", "medium", "high"]);
 export type WeatherExposure = z.infer<typeof WeatherExposure>;
 
-export const OccurrenceStatus = z.enum(["upcoming", "active", "completed"]);
+export const OccurrenceStatus = z.enum([
+  "upcoming",
+  "active",
+  "completed",
+  "cancelled",
+]);
 export type OccurrenceStatus = z.infer<typeof OccurrenceStatus>;
 
 export const FootTraffic = z.enum([
@@ -84,3 +89,33 @@ export const VendorCategory = z.enum([
   "other",
 ]);
 export type VendorCategory = z.infer<typeof VendorCategory>;
+
+export const AppRole = z.enum(["vendor", "organizer", "admin"]);
+export type AppRole = z.infer<typeof AppRole>;
+
+export const SubscriptionStatus = z.enum([
+  "none",
+  "trialing",
+  "promo",
+  "active",
+  "past_due",
+  "cancelled",
+]);
+export type SubscriptionStatus = z.infer<typeof SubscriptionStatus>;
+
+export const SubscriptionPlan = z.enum([
+  "monthly",
+  "annual",
+  "season_pass",
+]);
+export type SubscriptionPlan = z.infer<typeof SubscriptionPlan>;
+
+export const ModerationState = z.enum(["visible", "flagged", "hidden"]);
+export type ModerationState = z.infer<typeof ModerationState>;
+
+export const MarketClaimStatus = z.enum([
+  "pending",
+  "approved",
+  "rejected",
+]);
+export type MarketClaimStatus = z.infer<typeof MarketClaimStatus>;

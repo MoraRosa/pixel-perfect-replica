@@ -7,26 +7,36 @@
  */
 import {
   Advertising,
+  AppRole,
   FootTraffic,
   IndoorOutdoor,
+  MarketClaimStatus,
   MarketType,
+  ModerationState,
   OccurrenceStatus,
   OrganizerQuality,
   SalesOutcome,
   SeriesType,
+  SubscriptionPlan,
+  SubscriptionStatus,
   VendorCategory,
   WeatherExposure,
   WeatherImpact,
 } from "@market-ledger/domain";
 import {
   advertisingEnum,
+  appRoleEnum,
   footTrafficEnum,
   indoorOutdoorEnum,
+  marketClaimStatusEnum,
   marketTypeEnum,
+  moderationStateEnum,
   occurrenceStatusEnum,
   organizerQualityEnum,
   salesOutcomeEnum,
   seriesTypeEnum,
+  subscriptionPlanEnum,
+  subscriptionStatusEnum,
   vendorCategoryEnum,
   weatherExposureEnum,
   weatherImpactEnum,
@@ -46,6 +56,11 @@ const pairs: Pair[] = [
   { name: "Advertising", domain: Advertising.options, schema: advertisingEnum.enumValues },
   { name: "WeatherImpact", domain: WeatherImpact.options, schema: weatherImpactEnum.enumValues },
   { name: "VendorCategory", domain: VendorCategory.options, schema: vendorCategoryEnum.enumValues },
+  { name: "AppRole", domain: AppRole.options, schema: appRoleEnum.enumValues },
+  { name: "SubscriptionStatus", domain: SubscriptionStatus.options, schema: subscriptionStatusEnum.enumValues },
+  { name: "SubscriptionPlan", domain: SubscriptionPlan.options, schema: subscriptionPlanEnum.enumValues },
+  { name: "ModerationState", domain: ModerationState.options, schema: moderationStateEnum.enumValues },
+  { name: "MarketClaimStatus", domain: MarketClaimStatus.options, schema: marketClaimStatusEnum.enumValues },
 ];
 
 const failures: string[] = [];
