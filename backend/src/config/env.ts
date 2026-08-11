@@ -18,6 +18,8 @@ const EnvSchema = z.object({
     .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
     .default("info"),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
+  BETTER_AUTH_SECRET: z.string().min(32).default("change-me-in-production-32-char-minimum"),
+  BETTER_AUTH_URL: z.string().url().default("http://localhost:3001"),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
