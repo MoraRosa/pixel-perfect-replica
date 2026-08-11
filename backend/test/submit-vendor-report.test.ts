@@ -71,6 +71,9 @@ function makeDeps(occurrence: MarketOccurrence | null, now: Date) {
         wouldAttendAgain: input.wouldAttendAgain,
         seasonalNotes: input.seasonalNotes,
         vendorNotes: input.vendorNotes,
+        photos: input.photos ?? null,
+        submittedFromIpHash: null,
+        moderationState: "visible",
         submittedAt: now,
         isFlagged: false,
       };
