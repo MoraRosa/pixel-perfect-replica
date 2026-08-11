@@ -1,10 +1,6 @@
 import { z } from "zod";
-import { MarketId } from "./ids";
-import {
-  IndoorOutdoor,
-  MarketType,
-  SeriesType,
-} from "./enums";
+import { MarketId, UserId } from "./ids";
+import { IndoorOutdoor, MarketType, SeriesType } from "./enums";
 
 /**
  * Market aggregate. A market is a recurring or one-off event series
@@ -19,12 +15,20 @@ export const Market = z.object({
   name: nonEmpty.max(200),
   city: nonEmpty.max(120),
   provinceState: nonEmpty.max(120),
-  country: nonEmpty.max(120).default("Canada"),
+  country: nonEmpty.max(2).default("CA"),
+  latitude: z.number().min(-90).max(90).nullable().default(null),
+  longitude: z.number().min(-180).max(180).nullable().default(null),
+  timezone: z.string().trim().max(64).nullable().default(null),
+  currency: z.string().trim().max(3).default("CAD"),
   organizerName: z.string().trim().max(200).nullable(),
   organizerContact: z.string().trim().max(320).nullable(),
   marketType: MarketType.default("mixed"),
   seriesType: SeriesType.default("weekly"),
   defaultIndoorOutdoor: IndoorOutdoor.default("mixed"),
+  websiteUrl: z.string().url().max(500).nullable().default(null),
+  socialUrls: z.record(z.string().url().max(500)).nullable().default(null),
+  coverImageUrl: z.string().url().max(500).nullable().default(null),
+  claimedByUserId: UserId.nullable().default(null),
   isActive: z.boolean().default(true),
   createdAt: z.date(),
   updatedAt: z.date(),

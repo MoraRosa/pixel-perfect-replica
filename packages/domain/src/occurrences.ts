@@ -1,10 +1,6 @@
 import { z } from "zod";
 import { MarketId, OccurrenceId } from "./ids";
-import {
-  IndoorOutdoor,
-  OccurrenceStatus,
-  WeatherExposure,
-} from "./enums";
+import { IndoorOutdoor, OccurrenceStatus, WeatherExposure } from "./enums";
 import { Market } from "./markets";
 
 /**
@@ -25,6 +21,8 @@ export const MarketOccurrence = z
     status: OccurrenceStatus.default("upcoming"),
     vendorReportsOpenAt: z.date().nullable(),
     vendorReportsCloseAt: z.date().nullable(),
+    cancelledAt: z.date().nullable().default(null),
+    cancellationReason: z.string().trim().max(500).nullable().default(null),
     createdAt: z.date(),
   })
   .refine((o) => o.endDatetime > o.startDatetime, {
