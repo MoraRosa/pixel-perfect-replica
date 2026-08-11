@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "sdk_version": "0.26.2",
+  "path": "/mcp",
+  "auth": {
+    "type": "none"
+  },
+  "mcp": {
+    "server": {
+      "name": "pixel-perfect-replica",
+      "version": "0.1.0",
+      "title": "Pixel Perfect Replica"
+    },
+    "tools": [
+      {
+        "name": "list_report_vocabulary",
+        "title": "List report vocabulary",
+        "description": "List the controlled vocabulary (allowed values) for vendor report and market fields. Returns every field when no field is given.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string",
+              "description": "Optional field name, e.g. footTraffic, salesOutcome, organizerQuality, advertising, weatherImpact, vendorCategory, marketType, seriesType, indoorOutdoor, weatherExposure, occurrenceStatus."
+            }
+          },
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      },
+      {
+        "name": "aggregate_reports",
+        "title": "Aggregate vendor reports",
+        "description": "Aggregate a set of vendor market reports into anonymized signal tallies (foot traffic, sales outcome, organizer quality, advertising, weather impact, vendor category, would-attend-again). Use list_report_vocabulary for allowed values.",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "reports": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "footTraffic": {
+                    "type": "string"
+                  },
+                  "salesOutcome": {
+                    "type": "string"
+                  },
+                  "organizerQuality": {
+                    "type": "string"
+                  },
+                  "advertising": {
+                    "type": "string"
+                  },
+                  "weatherImpact": {
+                    "type": "string"
+                  },
+                  "vendorCategory": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "default": null
+                  },
+                  "wouldAttendAgain": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ],
+                    "default": null
+                  }
+                },
+                "required": [
+                  "footTraffic",
+                  "salesOutcome",
+                  "organizerQuality",
+                  "advertising",
+                  "weatherImpact"
+                ],
+                "additionalProperties": false
+              },
+              "description": "Vendor reports to aggregate. Each field uses the controlled vocabulary values."
+            }
+          },
+          "required": [
+            "reports"
+          ],
+          "additionalProperties": false,
+          "$schema": "http://json-schema.org/draft-07/schema#"
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
