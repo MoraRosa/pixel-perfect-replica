@@ -42,7 +42,7 @@ export type AppContainer = {
 
 export function buildAppContainer(env: Env): AppContainer {
   const { db, close } = createDb(env.DATABASE_URL);
-  return buildAppContainerWith(db, close);
+  return buildAppContainerWith(env, db, close);
 }
 
 export function buildAppContainerWith(
