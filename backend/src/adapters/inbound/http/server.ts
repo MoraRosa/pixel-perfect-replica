@@ -27,6 +27,7 @@ export async function buildHttpServer(
     credentials: true,
   });
   await server.register(sensible);
+  await server.register(authPlugin, { auth: app.auth });
 
   await server.register(async (api) => {
     await registerHealthRoutes(api);
