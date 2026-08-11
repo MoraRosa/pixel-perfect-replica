@@ -7,6 +7,7 @@ import type {
   VendorReportRepository,
 } from "./ports";
 import { createDb, type Db } from "./adapters/outbound/postgres/client";
+import { createAuth, type Auth } from "./adapters/outbound/auth/better-auth";
 import { createMarketRepository } from "./adapters/outbound/postgres/market-repository";
 import { createOccurrenceRepository } from "./adapters/outbound/postgres/occurrence-repository";
 import { createVendorReportRepository } from "./adapters/outbound/postgres/vendor-report-repository";
@@ -20,6 +21,7 @@ import { getOccurrenceSignals } from "./application/get-occurrence-signals";
  */
 
 export type AppContainer = {
+  auth: Auth;
   clock: Clock;
   repositories: {
     markets: MarketRepository;
