@@ -6,7 +6,7 @@
  * unchanged by web, admin, and backend.
  *
  * Persistence (Drizzle tables), transport (Fastify routes), and
- * vendor integrations (Stripe, Resend, etc.) live in the backend's
+ * vendor integrations (payment, email, etc.) live in the backend's
  * adapter layer and depend on this package -- never the other way
  * around.
  */
@@ -18,3 +18,8 @@ export * from "./occurrences";
 export * from "./reports";
 export * from "./aggregations";
 export * from "./notifications";
+export * from "./users";
+export * from "./subscriptions";
+export * from "./grant-packs";
+export * from "./market-claims";
+export * from "./audit-log";
