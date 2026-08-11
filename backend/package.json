@@ -16,6 +16,7 @@
     "migrate": "drizzle-kit migrate",
     "migrate:generate": "drizzle-kit generate",
     "migrate:check": "drizzle-kit check",
+    "seed": "tsx scripts/seed.ts",
     "drift:check": "tsx scripts/check-domain-schema-drift.ts"
   },
   "dependencies": {
