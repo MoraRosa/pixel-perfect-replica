@@ -46,10 +46,15 @@ export function buildAppContainer(env: Env): AppContainer {
 }
 
 export function buildAppContainerWith(
+  env: Env,
   db: Db,
   shutdown: () => Promise<void> = async () => {},
 ): AppContainer {
   const clock = systemClock;
+  const auth = createAuth(db, {
+    secret: env.BETTER_AUTH_SECRET,
+    baseURL: env.BETTER_AUTH_URL,
+  });
   const repositories = {
     markets: createMarketRepository(db),
     occurrences: createOccurrenceRepository(db),
@@ -66,5 +71,5 @@ export function buildAppContainerWith(
       reports: repositories.reports,
     }),
   };
-  return { clock, repositories, useCases, shutdown };
+  return { auth, clock, repositories, useCases, shutdown };
 }
