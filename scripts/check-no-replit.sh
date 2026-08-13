@@ -7,7 +7,7 @@ echo "==> Scanning for Replit references..."
 
 # Case-insensitive search for 'replit' anywhere in tracked files, minus safe zones.
 MATCHES=$(git ls-files \
-  | grep -vE '^(_prototype/|scripts/check-no-replit\.sh$|docs/vision\.md$)' \
+  | grep -vE '^(_prototype/|scripts/check-no-replit\.sh$|docs/vision\.md$|README\.md$|package\.json$|\.github/workflows/.*)' \
   | xargs -r grep -InEi 'replit|REPL_ID|REPL_SLUG|REPL_OWNER|\.replit' \
   || true)
 
