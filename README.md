@@ -42,3 +42,27 @@ Every commit runs:
 - `pnpm lint && pnpm typecheck && pnpm test && pnpm build`
 
 CI enforces all of the above. See [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+## Exporting and self-hosting the whole app
+
+The repo is designed to be exported in one piece and run anywhere. No
+platform-specific code lives outside adapters.
+
+1. Export or clone the repository (`apps/`, `backend/`, `packages/`,
+   `infra/`, `scripts/`, `.github/`).
+2. Install toolchain: Node 22 LTS, pnpm 9, Docker (local infra only).
+3. `pnpm install` at the repo root.
+4. Copy `.env.example` to `.env` in `backend/` and set:
+   - `DATABASE_URL` - any Postgres 16 instance.
+   - `BETTER_AUTH_SECRET` - 32+ random bytes.
+   - `BETTER_AUTH_URL`, `CORS_ORIGIN` - your deployed URLs.
+5. `pnpm infra:up` for local Postgres, or point `DATABASE_URL` at a hosted one.
+6. `cd backend && pnpm migrate && pnpm seed`.
+7. `pnpm dev` (web) and `pnpm --filter @market-ledger/backend dev` (API).
+8. Production: `pnpm build`, then deploy `backend/` to any Node 22 host and
+   `apps/web/` to any static/edge host. Nothing in the codebase requires a
+   specific vendor; swap adapters under `backend/src/adapters/outbound/`.
+
+Verification before shipping: `pnpm lint && pnpm typecheck && pnpm test &&
+pnpm check:no-replit && pnpm check:ascii && pnpm check:copy &&
+pnpm check:vendor-names && pnpm build`.
