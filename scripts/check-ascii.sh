@@ -12,6 +12,10 @@ FILES=$(git ls-files \
 
 FAILED=0
 for f in $FILES; do
+  # Auto-generated tooling files are exempt; they are not hand-authored source.
+  if head -3 "$f" | grep -q 'AUTO-GENERATED'; then
+    continue
+  fi
   if LC_ALL=C grep -Pn '[^\x00-\x7F]' "$f" >/dev/null 2>&1; then
     echo "FAIL: non-ASCII bytes in $f"
     LC_ALL=C grep -Pn '[^\x00-\x7F]' "$f" | head -5
