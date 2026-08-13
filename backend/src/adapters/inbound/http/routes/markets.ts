@@ -24,7 +24,7 @@ export async function registerMarketRoutes(
     return market;
   });
 
-  api.post("/markets", async (req, reply) => {
+  api.post("/markets", { preHandler: api.requireRole("admin") }, async (req, reply) => {
     const payload = NewMarket.parse(req.body);
     const created = await app.repositories.markets.create(payload);
     reply.code(201);

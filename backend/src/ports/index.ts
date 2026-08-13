@@ -8,4 +8,5 @@
 export type { MarketRepository } from "./market-repository";
 export type { OccurrenceRepository } from "./occurrence-repository";
 export type { VendorReportRepository } from "./vendor-report-repository";
+export type { UserRepository } from "./user-repository";
 export type { Clock } from "./clock";
