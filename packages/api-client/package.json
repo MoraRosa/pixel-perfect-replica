@@ -11,9 +11,15 @@
   },
   "scripts": {
     "lint": "echo 'no lint yet' && exit 0",
-    "typecheck": "echo 'no typecheck yet' && exit 0",
+    "typecheck": "tsc --noEmit",
     "test": "echo 'no tests yet' && exit 0",
     "build": "echo 'source-only package; no build' && exit 0",
     "generate": "echo 'openapi generator not yet wired' && exit 0"
+  },
+  "dependencies": {
+    "@market-ledger/domain": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
   }
 }

@@ -24,6 +24,13 @@ export async function registerMarketRoutes(
     return market;
   });
 
+  api.get("/markets/:id/occurrences", async (req, reply) => {
+    const { id } = z.object({ id: MarketId }).parse(req.params);
+    const market = await app.repositories.markets.findById(id);
+    if (!market) return reply.notFound("Market not found");
+    return app.repositories.occurrences.listByMarket(id);
+  });
+
   api.post("/markets", { preHandler: api.requireRole("admin") }, async (req, reply) => {
     const payload = NewMarket.parse(req.body);
     const created = await app.repositories.markets.create(payload);
