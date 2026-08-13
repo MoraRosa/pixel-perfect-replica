@@ -9,11 +9,10 @@ export async function registerVendorReportRoutes(
   api: FastifyInstance,
   app: AppContainer,
 ): Promise<void> {
-  api.post("/vendor-reports", async (req, reply) => {
+  api.post("/vendor-reports", { preHandler: api.requireAuth }, async (req, reply) => {
     try {
-      // Auth wiring lands with Better Auth adapter; anonymous for now.
       const created = await app.useCases.submitVendorReport({
-        userId: null,
+        userId: req.sessionUser?.id ?? null,
         payload: req.body,
       });
       reply.code(201);

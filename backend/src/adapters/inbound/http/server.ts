@@ -5,6 +5,7 @@ import sensible from "@fastify/sensible";
 import type { Env } from "../../../config/env";
 import type { AppContainer } from "../../../composition";
 import { authPlugin } from "./plugins/auth";
+import { sessionPlugin } from "./plugins/session";
 import { registerHealthRoutes } from "./routes/health";
 import { registerMarketRoutes } from "./routes/markets";
 import { registerOccurrenceRoutes } from "./routes/occurrences";
@@ -28,6 +29,10 @@ export async function buildHttpServer(
   });
   await server.register(sensible);
   await server.register(authPlugin, { auth: app.auth });
+  await server.register(sessionPlugin, {
+    auth: app.auth,
+    users: app.repositories.users,
+  });
 
   await server.register(async (api) => {
     await registerHealthRoutes(api);

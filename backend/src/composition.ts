@@ -4,10 +4,12 @@ import { systemClock, type Clock } from "./ports/clock";
 import type {
   MarketRepository,
   OccurrenceRepository,
+  UserRepository,
   VendorReportRepository,
 } from "./ports";
 import { createDb, type Db } from "./adapters/outbound/postgres/client";
 import { createAuth, type Auth } from "./adapters/outbound/auth/better-auth";
+import { createUserRepository } from "./adapters/outbound/postgres/user-repository";
 import { createMarketRepository } from "./adapters/outbound/postgres/market-repository";
 import { createOccurrenceRepository } from "./adapters/outbound/postgres/occurrence-repository";
 import { createVendorReportRepository } from "./adapters/outbound/postgres/vendor-report-repository";
@@ -27,6 +29,7 @@ export type AppContainer = {
     markets: MarketRepository;
     occurrences: OccurrenceRepository;
     reports: VendorReportRepository;
+    users: UserRepository;
   };
   useCases: {
     submitVendorReport: (input: {
@@ -59,6 +62,7 @@ export function buildAppContainerWith(
     markets: createMarketRepository(db),
     occurrences: createOccurrenceRepository(db),
     reports: createVendorReportRepository(db),
+    users: createUserRepository(db),
   };
   const useCases = {
     submitVendorReport: submitVendorReport({
