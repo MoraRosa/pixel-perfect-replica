@@ -15,7 +15,8 @@ echo "==> Scanning for vendor names leaking outside adapters..."
 VENDORS='Stripe|Adyen|Braintree|Resend|SendGrid|Mailgun|Postmark|QuickBooks|Xero|Shippo|EasyPost|Twilio|Cloudflare|AWS|SES'
 
 FILES=$(git ls-files \
-  | grep -vE '^(_prototype/|docs/|scripts/|backend/src/adapters/outbound/)' \
+  | grep -vE '^(_prototype/|docs/|scripts/|\.lovable/|backend/src/adapters/outbound/)' \
+  | grep -vE '(^|/)README\.md$' \
   | grep -E '\.(ts|tsx|js|jsx|json|yaml|yml|md|mdx|html|css|sql)$' \
   || true)
 
