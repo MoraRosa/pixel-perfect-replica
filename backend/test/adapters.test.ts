@@ -4,7 +4,6 @@ import { createEmailSender } from "../src/adapters/outbound/email";
 import { createRecordingEmailSender } from "../src/adapters/outbound/email/recording-sender";
 import { createHttpProviderEmailSender } from "../src/adapters/outbound/email/http-provider-sender";
 import { createPaymentProvider } from "../src/adapters/outbound/payments";
-import { createStripePaymentProvider } from "../src/adapters/outbound/payments/stripe-provider";
 import { renderWelcomeEmail } from "@market-ledger/email-templates";
 
 const priceIds = { monthly: "p_m", annual: "p_a", season_pass: "p_s" };
@@ -85,7 +84,8 @@ describe("payment adapters", () => {
   });
 
   it("rejects a webhook with an invalid signature", async () => {
-    const provider = createStripePaymentProvider({
+    const provider = createPaymentProvider({
+      provider: "hosted",
       apiKey: "k",
       webhookSecret: "secret",
       priceIds,
@@ -96,7 +96,8 @@ describe("payment adapters", () => {
   });
 
   it("maps a verified provider event onto the domain event", async () => {
-    const provider = createStripePaymentProvider({
+    const provider = createPaymentProvider({
+      provider: "hosted",
       apiKey: "k",
       webhookSecret: "secret",
       priceIds,
