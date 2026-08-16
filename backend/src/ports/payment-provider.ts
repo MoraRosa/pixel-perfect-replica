@@ -5,12 +5,12 @@
  * adapter, never touching the application layer.
  */
 
-import type { SubscriptionTier, UserId } from "@market-ledger/domain";
+import type { SubscriptionPlan, UserId } from "@market-ledger/domain";
 
 export type CheckoutRequest = {
   userId: UserId;
   email: string;
-  tier: SubscriptionTier;
+  plan: SubscriptionPlan;
   successUrl: string;
   cancelUrl: string;
 };
@@ -43,7 +43,7 @@ export type SubscriptionEvent = {
   type: SubscriptionEventType;
   providerCustomerId: string;
   providerSubscriptionId: string;
-  tier: SubscriptionTier | null;
+  plan: SubscriptionPlan | null;
   currentPeriodEnd: Date | null;
 };
 
