@@ -56,6 +56,11 @@ platform-specific code lives outside adapters.
    - `DATABASE_URL` - any Postgres 16 instance.
    - `BETTER_AUTH_SECRET` - 32+ random bytes.
    - `BETTER_AUTH_URL`, `CORS_ORIGIN` - your deployed URLs.
+   - `EMAIL_PROVIDER` - `simulated` (default, delivers nothing) or `http`
+     plus `EMAIL_ENDPOINT`, `EMAIL_API_KEY`, `EMAIL_FROM_ADDRESS`.
+   - `PAYMENTS_PROVIDER` - `simulated` (default, no money moves) or
+     `hosted` plus `PAYMENTS_API_KEY`, `PAYMENTS_WEBHOOK_SECRET`, and the
+     `PAYMENTS_PRICE_*` plan identifiers.
 5. `pnpm infra:up` for local Postgres, or point `DATABASE_URL` at a hosted one.
 6. `cd backend && pnpm migrate && pnpm seed`.
 7. `pnpm dev` (web) and `pnpm --filter @market-ledger/backend dev` (API).
