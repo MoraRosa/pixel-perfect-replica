@@ -38,20 +38,21 @@ describe("email adapters", () => {
   });
 
   it("posts rendered content to the configured provider endpoint", async () => {
-    let captured: { url: string; body: unknown } | null = null;
+    type Captured = { url: string; body: unknown };
+    const captured: Captured[] = [];
     const sender = createHttpProviderEmailSender({
       endpoint: "https://example.test/send",
       apiKey: "key",
       from: { email: "no-reply@example.test", name: "Market Ledger" },
       fetchImpl: (async (url: string, init: RequestInit) => {
-        captured = { url, body: JSON.parse(String(init.body)) };
+        captured.push({ url, body: JSON.parse(String(init.body)) });
         return new Response(JSON.stringify({ id: "msg_1" }), { status: 200 });
       }) as unknown as typeof fetch,
     });
 
     const result = await sender.send(message());
     expect(result).toEqual({ id: "msg_1", simulated: false });
-    expect(captured?.url).toBe("https://example.test/send");
+    expect(captured[0]?.url).toBe("https://example.test/send");
   });
 
   it("escapes untrusted values in rendered HTML", () => {
