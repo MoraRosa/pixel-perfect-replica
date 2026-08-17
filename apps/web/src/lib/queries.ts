@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { authClient } from "./auth";
 import { api } from "./api";
 
 /**
