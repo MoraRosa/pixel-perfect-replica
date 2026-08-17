@@ -56,7 +56,7 @@ export async function request<T>(
     method: options.method ?? "GET",
     credentials: "include",
     headers: options.body === undefined ? {} : { "content-type": "application/json" },
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body: options.body === undefined ? null : JSON.stringify(options.body),
     signal: options.signal ?? null,
   });
 
