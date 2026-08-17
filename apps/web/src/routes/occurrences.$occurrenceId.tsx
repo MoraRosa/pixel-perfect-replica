@@ -4,9 +4,11 @@ import { isReportingWindowOpen } from "@market-ledger/domain";
 import { copy } from "@/lib/copy";
 import { enumLabels, formatDateRange } from "@/lib/labels";
 import { occurrenceQuery, occurrenceSignalsQuery } from "@/lib/queries";
+import { useSession } from "@/hooks/use-session";
 import { ErrorMessage, PageShell, StatusMessage } from "@/components/page-shell";
 import { SignalTally } from "@/components/signal-tally";
 import { VendorReportForm } from "@/components/vendor-report-form";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/occurrences/$occurrenceId")({
   head: () => ({
@@ -44,6 +46,7 @@ function OccurrencePage() {
   const queryClient = useQueryClient();
   const occurrence = useQuery(occurrenceQuery(occurrenceId));
   const signals = useQuery(occurrenceSignalsQuery(occurrenceId));
+  const session = useSession();
 
   const windowOpen = occurrence.data
     ? isReportingWindowOpen(
@@ -117,17 +120,39 @@ function OccurrencePage() {
         <p className="mb-3 text-sm text-muted-foreground">
           {windowOpen ? copy.occurrence.windowOpen : copy.occurrence.windowClosed}
         </p>
-        {windowOpen ? (
-          <VendorReportForm
-            occurrenceId={occurrenceId}
-            onSubmitted={() => {
-              void queryClient.invalidateQueries({
-                queryKey: ["occurrence", occurrenceId, "signals"],
-              });
-            }}
-          />
-        ) : null}
+        {windowOpen ? <ReportSection occurrenceId={occurrenceId} /> : null}
       </div>
     </PageShell>
+  );
+}
+
+function ReportSection({ occurrenceId }: { occurrenceId: string }) {
+  const queryClient = useQueryClient();
+  const session = useSession();
+
+  if (session.isPending) {
+    return <StatusMessage>{copy.auth.signingIn}</StatusMessage>;
+  }
+
+  if (!session.data?.user) {
+    return (
+      <div className="space-y-3">
+        <StatusMessage>{copy.auth.signInToReport}</StatusMessage>
+        <Button asChild>
+          <Link to="/auth/login">{copy.auth.signIn}</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <VendorReportForm
+      occurrenceId={occurrenceId}
+      onSubmitted={() => {
+        void queryClient.invalidateQueries({
+          queryKey: ["occurrence", occurrenceId, "signals"],
+        });
+      }}
+    />
   );
 }
