@@ -52,20 +52,21 @@ platform-specific code lives outside adapters.
    `infra/`, `scripts/`, `.github/`).
 2. Install toolchain: Node 22 LTS, pnpm 9, Docker (local infra only).
 3. `pnpm install` at the repo root.
-4. Copy `.env.example` to `.env` in `backend/` and set:
-   - `DATABASE_URL` - any Postgres 16 instance.
-   - `BETTER_AUTH_SECRET` - 32+ random bytes.
-   - `BETTER_AUTH_URL`, `CORS_ORIGIN` - your deployed URLs.
-   - `EMAIL_PROVIDER` - `simulated` (default, delivers nothing) or `http`
-     plus `EMAIL_ENDPOINT`, `EMAIL_API_KEY`, `EMAIL_FROM_ADDRESS`.
-   - `PAYMENTS_PROVIDER` - `simulated` (default, no money moves) or
-     `hosted` plus `PAYMENTS_API_KEY`, `PAYMENTS_WEBHOOK_SECRET`, and the
-     `PAYMENTS_PRICE_*` plan identifiers.
+4. Copy `.env.example` to `.env` in `backend/` and `apps/web/` and set:
+    - `DATABASE_URL` - any Postgres 16 instance.
+    - `BETTER_AUTH_SECRET` - 32+ random bytes.
+    - `BETTER_AUTH_URL`, `CORS_ORIGIN` - your deployed URLs.
+    - `VITE_API_URL` and `VITE_AUTH_BASE_URL` - point the web app at the backend.
+    - `EMAIL_PROVIDER` - `simulated` (default, delivers nothing) or `http`
+      plus `EMAIL_ENDPOINT`, `EMAIL_API_KEY`, `EMAIL_FROM_ADDRESS`.
+    - `PAYMENTS_PROVIDER` - `simulated` (default, no money moves) or
+      `hosted` plus `PAYMENTS_API_KEY`, `PAYMENTS_WEBHOOK_SECRET`, and the
+      `PAYMENTS_PRICE_*` plan identifiers.
 5. `pnpm infra:up` for local Postgres, or point `DATABASE_URL` at a hosted one.
 6. `cd backend && pnpm migrate && pnpm seed`.
 7. `pnpm dev` (web) and `pnpm --filter @market-ledger/backend dev` (API).
 8. Production: `pnpm build`, then deploy `backend/` to any Node 22 host and
-   `apps/web/` to any static/edge host. Nothing in the codebase requires a
+   `apps/web/dist/` to any static/edge host. Nothing in the codebase requires a
    specific vendor; swap adapters under `backend/src/adapters/outbound/`.
 
 Verification before shipping: `pnpm lint && pnpm typecheck && pnpm test &&
