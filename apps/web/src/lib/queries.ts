@@ -35,3 +35,14 @@ export const occurrenceSignalsQuery = (occurrenceId: string) =>
     queryKey: ["occurrence", occurrenceId, "signals"],
     queryFn: () => api.getOccurrenceSignals(occurrenceId),
   });
+
+export const sessionQuery = queryOptions({
+  queryKey: ["auth", "session"],
+  queryFn: async () => {
+    const result = await authClient.getSession();
+    if (result.error) throw new Error(result.error.message);
+    return result.data ?? null;
+  },
+  enabled: typeof document !== "undefined",
+  staleTime: 5 * 60 * 1000,
+});
