@@ -7,16 +7,16 @@ import { authClient } from "@/lib/auth";
 import { signUpSchema, type SignUpInput } from "@/lib/auth-schemas";
 import { copy } from "@/lib/copy";
 import { PageShell } from "@/components/page-shell";
-import { Button } from "@market-ledger/ui";
-import { Input } from "@market-ledger/ui";
-import { Label } from "@market-ledger/ui";
 import {
+  Button,
+  Input,
+  Label,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@market-ledger/ui";
 
 export const Route = createFileRoute("/auth/register")({
   head: () => ({
