@@ -8,7 +8,7 @@ import { useSession } from "@/hooks/use-session";
 import { ErrorMessage, PageShell, StatusMessage } from "@/components/page-shell";
 import { SignalTally } from "@/components/signal-tally";
 import { VendorReportForm } from "@/components/vendor-report-form";
-import { Button } from "@/components/ui/button";
+import { Button } from "@market-ledger/ui";
 
 export const Route = createFileRoute("/occurrences/$occurrenceId")({
   head: () => ({
