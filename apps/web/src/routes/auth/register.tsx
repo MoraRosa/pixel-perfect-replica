@@ -7,9 +7,9 @@ import { authClient } from "@/lib/auth";
 import { signUpSchema, type SignUpInput } from "@/lib/auth-schemas";
 import { copy } from "@/lib/copy";
 import { PageShell } from "@/components/page-shell";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@market-ledger/ui";
+import { Input } from "@market-ledger/ui";
+import { Label } from "@market-ledger/ui";
 import {
   Card,
   CardContent,

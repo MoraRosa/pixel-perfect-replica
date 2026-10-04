@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { copy } from "@/lib/copy";
 import { authClient } from "@/lib/auth";
 import { useSession } from "@/hooks/use-session";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@market-ledger/ui";
 
 /**
  * Shared page chrome. Pure render layer: no data access, no business

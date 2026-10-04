@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { copy } from "@/lib/copy";
 import { useSession } from "@/hooks/use-session";
 import { PageShell, StatusMessage } from "@/components/page-shell";
-import { Button } from "@/components/ui/button";
+import { Button } from "@market-ledger/ui";
 
 export const Route = createFileRoute("/me")({
   head: () => ({
