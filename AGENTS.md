@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Admin dashboard aggregates go through a dedicated read-only port (AdminStatsReader), never by widening domain repositories. Why: keeps write-side interfaces minimal and swappable.
+- Root build:dev copies apps/web/dist to ./dist. Why: the hosting preview deploys from the repo root.

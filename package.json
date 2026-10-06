@@ -14,7 +14,7 @@
     "dev:admin": "pnpm --filter @market-ledger/admin dev",
     "dev:backend": "pnpm --filter @market-ledger/backend dev",
     "build": "pnpm -r build",
-    "build:dev": "pnpm --filter @market-ledger/web build:dev",
+    "build:dev": "pnpm --filter @market-ledger/web build:dev && rm -rf dist && cp -R apps/web/dist dist",
     "preview": "pnpm --filter @market-ledger/web preview",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",

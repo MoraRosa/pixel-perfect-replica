@@ -24,3 +24,11 @@ export type OccurrenceDto = IsoDates<MarketOccurrence>;
 export type VendorReportDto = IsoDates<VendorReport>;
 export type SignalsDto = AggregatedSignals;
 export type NewVendorReportInput = NewVendorReport;
+
+/** Operational dashboard figures. Admin role required. */
+export type AdminSummaryDto = {
+  totalMarkets: number;
+  upcomingOccurrences: number;
+  recentReports: number;
+  totalUsers: number;
+};

@@ -11,6 +11,7 @@ import type {
   OccurrenceDto,
   SignalsDto,
   VendorReportDto,
+  AdminSummaryDto,
 } from "./dto";
 
 export { ApiError, type ApiClientConfig } from "./http";
@@ -20,6 +21,7 @@ export type {
   SignalsDto,
   VendorReportDto,
   NewVendorReportInput,
+  AdminSummaryDto,
 } from "./dto";
 
 export type ApiClient = ReturnType<typeof createApiClient>;
@@ -47,6 +49,11 @@ export function createApiClient(config: ApiClientConfig) {
       return request<VendorReportDto>(config, "/vendor-reports", {
         method: "POST",
         body: payload,
+      });
+    },
+    getAdminSummary(params: { windowDays?: number } = {}) {
+      return request<AdminSummaryDto>(config, "/admin/summary", {
+        query: { windowDays: params.windowDays },
       });
     },
   };
