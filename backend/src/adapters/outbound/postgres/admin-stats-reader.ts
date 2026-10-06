@@ -25,7 +25,7 @@ export function createAdminStatsReader(db: Db): AdminStatsReader {
         db
           .select({ n: count() })
           .from(vendorReports)
-          .where(gte(vendorReports.createdAt, behind)),
+          .where(gte(vendorReports.submittedAt, behind)),
         db.select({ n: count() }).from(userProfiles),
       ]);
       return {
