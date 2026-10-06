@@ -9,6 +9,7 @@ import { sessionPlugin } from "./plugins/session";
 import { registerHealthRoutes } from "./routes/health";
 import { registerMarketRoutes } from "./routes/markets";
 import { registerOccurrenceRoutes } from "./routes/occurrences";
+import { registerAdminRoutes } from "./routes/admin";
 import { registerVendorReportRoutes } from "./routes/vendor-reports";
 
 export async function buildHttpServer(
@@ -39,6 +40,7 @@ export async function buildHttpServer(
     await registerMarketRoutes(api, app);
     await registerOccurrenceRoutes(api, app);
     await registerVendorReportRoutes(api, app);
+    await registerAdminRoutes(api, app);
   }, { prefix: "/api/v1" });
 
   server.setErrorHandler((err, req, reply) => {

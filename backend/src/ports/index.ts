@@ -10,6 +10,7 @@ export type { OccurrenceRepository } from "./occurrence-repository";
 export type { VendorReportRepository } from "./vendor-report-repository";
 export type { UserRepository } from "./user-repository";
 export type { Clock } from "./clock";
+export type { AdminStatsReader, AdminSummary, AdminSummaryWindow } from "./admin-stats-reader";
 export type {
   EmailAddress,
   EmailDeliveryResult,

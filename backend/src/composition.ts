@@ -7,6 +7,7 @@ import type {
   MarketRepository,
   OccurrenceRepository,
   UserRepository,
+  AdminStatsReader,
   VendorReportRepository,
 } from "./ports";
 import { createDb, type Db } from "./adapters/outbound/postgres/client";
@@ -16,6 +17,7 @@ import { createPaymentProvider } from "./adapters/outbound/payments";
 import { createUserRepository } from "./adapters/outbound/postgres/user-repository";
 import { createMarketRepository } from "./adapters/outbound/postgres/market-repository";
 import { createOccurrenceRepository } from "./adapters/outbound/postgres/occurrence-repository";
+import { createAdminStatsReader } from "./adapters/outbound/postgres/admin-stats-reader";
 import { createVendorReportRepository } from "./adapters/outbound/postgres/vendor-report-repository";
 import { submitVendorReport } from "./application/submit-vendor-report";
 import { getOccurrenceSignals } from "./application/get-occurrence-signals";
@@ -36,6 +38,9 @@ export type AppContainer = {
     occurrences: OccurrenceRepository;
     reports: VendorReportRepository;
     users: UserRepository;
+  };
+  readers: {
+    adminStats: AdminStatsReader;
   };
   useCases: {
     submitVendorReport: (input: {
@@ -87,6 +92,7 @@ export function buildAppContainerWith(
     reports: createVendorReportRepository(db),
     users: createUserRepository(db),
   };
+  const readers = { adminStats: createAdminStatsReader(db) };
   const useCases = {
     submitVendorReport: submitVendorReport({
       occurrences: repositories.occurrences,
@@ -98,5 +104,5 @@ export function buildAppContainerWith(
       reports: repositories.reports,
     }),
   };
-  return { auth, clock, email, payments, repositories, useCases, shutdown };
+  return { auth, clock, email, payments, repositories, readers, useCases, shutdown };
 }
